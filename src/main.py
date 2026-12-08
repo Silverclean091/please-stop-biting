@@ -2,6 +2,7 @@ import cv2
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
+from mediapipe.tasks.python.vision.hand_landmarker import HandLandmarksConnections
 
 def main():
     options = vision.HandLandmarkerOptions(
@@ -35,6 +36,35 @@ def main():
                     data=rgb_frame,
                 )
                 result = landmarker.detect(image)
+
+                # 손 인식 결과를 화면에 표시
+                height, width = frame.shape[:2]
+                for hand_landmarks in result.hand_landmarks:
+                    points = []
+                    for landmark in hand_landmarks:
+                        pixel_x = int(landmark.x * width)
+                        pixel_y = int(landmark.y * height)
+                        points.append((pixel_x, pixel_y))
+
+                    for connection in HandLandmarksConnections.HAND_CONNECTIONS:
+                        start_point = points[connection.start]
+                        end_point = points[connection.end]
+                        cv2.line(
+                            frame,
+                            start_point,
+                            end_point,
+                            (255, 255, 255),
+                            2,
+                        )
+
+                    # 점이 연결선에 가려지지 않도록 선을 그린 뒤 표시
+                    for point in points:
+                        cv2.circle(
+                            frame,              # 그릴 이미지
+                            point,              # 원의 중심 좌표
+                            5, (0, 255, 0), -1  # 반지름, 색상(BGR), 채우기 여부
+                        )
+
                 hand_count = len(result.hand_landmarks)
                 cv2.putText(
                     frame,                      # 글자를 그릴 이미지
